@@ -29,9 +29,11 @@ button{cursor:pointer}
 #box{background:rgba(20,14,34,.6)!important}
 #wheel{opacity:1!important}#wheel path[fill="none"]{stroke:rgba(255,255,255,.3)}#wheel path[fill^="url"]{fill:rgba(255,255,255,.16);stroke:#fff5}
 #wheel g[stroke-width="20"]{stroke:rgba(255,255,255,.22)}#wheel circle{fill:#fff6;stroke:#fff5}
+#lights i{width:28px;height:28px;border-radius:50%;background:#2a1012}#lights i.lit{background:#ff1f1f;box-shadow:0 0 14px #ff1f1f}
 #fs{z-index:6}#msg{z-index:7}
 </style></head><body>
-<div id="hud"></div><div id="msg"></div>
+<div id="hud"></div><div id="lights" style="display:none;position:fixed;top:20%;left:50%;transform:translateX(-50%);gap:8px;padding:10px 14px;background:#0b0b0dee;border-radius:14px;pointer-events:none"><i></i><i></i><i></i><i></i><i></i></div>
+<div id="msg"></div>
 <button id="fs" class="g">Full screen</button>
 <button id="pause" class="g" style="display:none;top:calc(10px + env(safe-area-inset-top));right:140px;padding:10px 14px;color:#fff;font:inherit">Pause</button>
 <div id="pm" style="display:none;position:fixed;inset:0;z-index:5;background:#000a;align-items:center;justify-content:center;flex-direction:column"><h2>Paused</h2><button class="c" id="res">Resume</button><button class="c" id="exit">Exit to menu</button></div>
@@ -248,12 +250,13 @@ function reset(){if(me)S.remove(me.G);bots.forEach(b=>S.remove(b.G));bots=[];min
 Object.assign(ST,{x:me.G.position.x,z:me.G.position.z,h:me.G.rotation.y,m:me.G.rotation.y,st:0,yv:0,b:0,v:0,i:N-8,tot:-8})}
 $('go').onclick=()=>{reset();const cs=[0xe8a80c,0x18a058,0x7b2fd0,0xdddddd,0xe85a10];
 for(let n=0;n<rivals;n++){const b=car(cs[n],n%2);b.s=-4+n*4;b.lane=n%2?-3:3;b.v=0;b.max=[37,47,56][diff]+n*2;b.grip=[12,19,26][diff];place(b,(N+b.s)%N,b.lane);bots.push(b)}
-$('menu').style.display='none';state='count';count=3.5;clock=0};
+$('menu').style.display='none';state='count';count=5.8;clock=0;lapStart=0;done=0;$('msg').textContent='';try{pb=+localStorage.getItem('dusk-best-'+map)||0}catch(e){pb=0}};
+var lapStart=0,done=0,pb=0;const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 function spin(c,v,dt,s,extra=0){c.wheels.forEach((w,i)=>{const om=(v+(i%2?extra:0))/((i%2?.41:.345)*.88);w.rotation.x+=clamp(om*dt,-.22,.22);w.userData.blur.material.opacity=clamp((Math.abs(om)-12)/45,0,.72)});
 const a=-s*.42/(1+Math.abs(v)/80);c.fronts.forEach(f=>f.rotation.y+=(a*(f.position.x*s<0?1.12:.92)-f.rotation.y)*Math.min(1,dt*14))}
 function hAt(u){const i=Math.floor(u),f=u-i,a=H[(i%N+N)%N],b=H[((i+1)%N+N)%N];return a+(b-a)*f}
 function step(dt){
-if(state=='count'){count-=dt;$('msg').textContent=count>.5?Math.ceil(count-.5):'Go';if(count<=0){state='race';$('msg').textContent=''}}
+if(state=='count'){count-=dt;const lit=Math.min(5,Math.max(0,Math.floor(5.8-count)));[...$('lights').children].forEach((l,i)=>l.classList.toggle('lit',i<lit));if(count<=0)state='race'}
 const run=state=='race',s=clamp(steer+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),-1,1),g=run&&(gas||keys.ArrowUp),br=run&&(brake||keys.ArrowDown);
 const off=(ST.x-P[ST.i].x)*Q[ST.i].x+(ST.z-P[ST.i].z)*Q[ST.i].z,max=pick?58:65;
 ST.b+=((br?1:0)-ST.b)*Math.min(1,dt*7);ST.st+=(s-ST.st)*Math.min(1,dt*(s?5.5:8));
@@ -274,9 +277,9 @@ const u=ST.i+((ST.x-P[ST.i].x)*D[ST.i].x+(ST.z-P[ST.i].z)*D[ST.i].z)/L,y=hAt(u),
 me.G.position.set(ST.x,y,ST.z);me.G.rotation.set(ST.b*.035*Math.min(ST.v/15,1)-Math.atan(slope),ST.h,-clamp((ST.yv||0)*ST.v*.0018,-.05,.05));spin(me,ST.v,dt,ST.st,g&&!br&&ST.v>=0?Math.max(0,14-ST.v):0);
 me.tail.emissiveIntensity=br?5:1.2;
 if(ST.v>=0&&(g&&!br&&ST.v<11||ST.v>14&&(ST.b>.8||Math.abs(ST.h-ST.m)>.16)))for(const x of[-.7,.7]){const c=Math.cos(ST.h),n=Math.sin(ST.h);O.position.set(ST.x+c*x-n*1.38,y+.06,ST.z-n*x-c*1.38);O.rotation.set(0,ST.m,0);O.scale.setScalar(1);O.updateMatrix();skid.setMatrixAt(sk++%300,O.matrix);skid.instanceMatrix.needsUpdate=true}
-if(run){clock+=dt;const pos=1+bots.filter(b=>b.s>ST.tot).length,lap=clamp(Math.floor(ST.tot/N)+1,1,laps);
-$('hud').innerHTML=`${ST.v<-.1?'R ':''}${Math.round(Math.abs(ST.v)*(CFG.su?2.237:3.6))} ${CFG.su?'mph':'km/h'}<br>Lap ${lap}/${laps}<br>Place ${pos}/${bots.length+1}`;
-if(ST.tot>=laps*N){state='menu';$('msg').textContent='';$('box').querySelector('h1').textContent=`Finished ${pos}/${bots.length+1}`;show('home');$('menu').style.display='flex'}}
+if(run){clock+=dt;if(Math.floor(ST.tot/N)>done){const lt=clock-lapStart;done++;lapStart=clock;if(!pb||lt<pb){pb=lt;try{localStorage.setItem('dusk-best-'+map,lt)}catch(e){}$('msg').textContent='Best lap!'}else $('msg').textContent=fmt(lt);clearTimeout(window.lapMsg);window.lapMsg=setTimeout(()=>$('msg').textContent='',2000)}const pos=1+bots.filter(b=>b.s>ST.tot).length,lap=clamp(Math.floor(ST.tot/N)+1,1,laps);
+$('hud').innerHTML=`${ST.v<-.1?'R ':''}${Math.round(Math.abs(ST.v)*(CFG.su?2.237:3.6))} ${CFG.su?'mph':'km/h'}<br>Lap ${lap}/${laps}<br>Place ${pos}/${bots.length+1}<br>Time ${fmt(clock-lapStart)}<br>Best ${pb?fmt(pb):'none'}`;
+if(ST.tot>=laps*N){state='menu';$('msg').textContent='';$('box').querySelector('h1').textContent=`Finished ${pos}/${bots.length+1}, best lap ${fmt(pb)}`;show('home');$('menu').style.display='flex'}}
 const fw=V(Math.sin(ST.m),0,Math.cos(ST.m)),cv=VIEWS[view],want=me.G.position.clone().addScaledVector(fw,cv[1]).add(V(0,cv[2],0));
 if(state=='menu')want.copy(me.G.position).add(V(Math.sin(ST.h+.8)*8,2.6,Math.cos(ST.h+.8)*8));
 const menu=state=='menu';cam.position.lerp(want,menu?1-Math.exp(-7*dt):1);cam.lookAt(me.G.position.clone().addScaledVector(fw,menu?0:cv[3]).add(V(0,menu?.8:cv[4],0)));
@@ -292,7 +295,7 @@ wheel.onpointermove=e=>{if(e.pointerId!==wid)return;const a=at(e),d=Math.atan2(M
 wheel.onlostpointercapture=()=>{wid=null};
 var qual=1,CFG={sq:1,sf:1,su:0,sh:0,sc:0};const noop=()=>{};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('dusk-cfg')||'{}'))}catch(e){}
-delete CFG.ss;if(CFG.sc>1)CFG.sc=0;
+delete CFG.ss;delete CFG.sn;if(CFG.sc>1)CFG.sc=0;
 const fpsBox=document.createElement('div');fpsBox.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));font-size:13px;pointer-events:none';document.body.appendChild(fpsBox);let frames=0,since=0;
 function apply(){qual=CFG.sq;R.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.4][qual]));comp.setPixelRatio(R.getPixelRatio());size();bloom.enabled=qual>0;sun.castShadow=qual>0;fpsBox.hidden=!CFG.sh;steer=0;pad.style.display=CFG.sc==0?'':'none';wheel.style.display=CFG.sc==1?'':'none';
 for(const id in CFG)[...$(id).children].forEach((b,i)=>b.classList.toggle('sel',i===CFG[id]))}
@@ -361,5 +364,5 @@ let last=performance.now();
 R.setAnimationLoop(now=>{const cap=[30,60,0][CFG.sf];if(cap&&now-last<1000/cap-3)return;
 frames++;if(now-since>500){fpsBox.textContent=Math.round(frames*1000/(now-since))+' FPS';frames=0;since=now}
 if(water){water.userData.r=water.userData.r||water.onBeforeRender;water.onBeforeRender=qual?water.userData.r:noop}
-const dt=clamp((now-last)/1000,0,.05);last=now;if(water)water.material.uniforms.time.value+=dt*.4;if(!paused)step(dt);feel(dt,now);attract(dt,now);cockpit();$('pause').style.display=state=='menu'?'none':'flex';comp.render()});
+const dt=clamp((now-last)/1000,0,.05);last=now;if(water)water.material.uniforms.time.value+=dt*.4;if(!paused)step(dt);$('lights').style.display=state=='count'?'flex':'none';feel(dt,now);attract(dt,now);cockpit();$('pause').style.display=state=='menu'?'none':'flex';comp.render()});
 </script></body></html>
