@@ -117,6 +117,12 @@ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttr
 if(col)g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.receiveShadow=true;W.add(m)}
 function wall(o,y0,y1,mat,on){const p=[],ix=[];for(let i=0;i<=N;i++){const k=i%N,q=P[k].clone().addScaledVector(Q[k],o);p.push(q.x,H[k]+y0,q.z,q.x,H[k]+y1,q.z);if(i<N&&(!on||on(k))){const j=i*2;ix.push(j,j+2,j+1,j+1,j+2,j+3)}}
 const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();W.add(new T.Mesh(g,mat))}
+function armco(o){const steel=std({color:0xdde3ea,metalness:.5,roughness:.42,emissive:0x15181d,side:T.DoubleSide}),d=Math.sign(o),prof=[[0,0],[-.08,.07],[0,.14],[-.08,.21],[0,.28]],n=prof.length;
+for(const base of[.28,.66]){const p=[],ix=[];for(let i=0;i<=N;i++){const k=i%N;for(const[off,y]of prof){const q=P[k].clone().addScaledVector(Q[k],o+off*d);p.push(q.x,H[k]+base+y,q.z)}
+if(i<N)for(let j=0;j<n-1;j++){const a=i*n+j;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);const f=g.toNonIndexed();f.computeVertexNormals();const m=new T.Mesh(f,steel);m.receiveShadow=true;W.add(m)}
+const posts=new T.InstancedMesh(new T.BoxGeometry(.14,1.05,.14),std({color:0x596069,metalness:.7,roughness:.5}),N/2);
+for(let i=0;i<N;i+=2){const q=P[i].clone().addScaledVector(Q[i],o+.09*d);O.position.set(q.x,H[i]+.5,q.z);O.rotation.set(0,Math.atan2(D[i].x,D[i].z),0);O.scale.setScalar(1);O.updateMatrix();posts.setMatrixAt(i/2,O.matrix)}W.add(posts)}
 function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);W.add(o);return o}
 function foliage(g,y0,y1){const p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.82+hash(Math.round(x*9)+Math.round(y*7),Math.round(z*9))*.36;
 p.setXYZ(i,x*k,y,z*k);const a=.3+.7*clamp((y-y0)/(y1-y0),0,1);c.push(a,a,a)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}
@@ -136,9 +142,7 @@ ribbon(-7,7,.03,road);ribbon(-11.8,-8,.015,gravel);ribbon(8,11.8,.015,gravel);
 const red=new T.Color(0xc4202a),white=new T.Color(0xeeeeee),kerb=std({vertexColors:true,roughness:.6,side:T.DoubleSide});
 ribbon(-8,-7,.04,kerb,i=>i%6<3?red:white);ribbon(7,8,.04,kerb,i=>i%6<3?red:white);
 const rail=std({color:m==1?0x6b3f22:0xaab3bd,metalness:m==1?0:.8,roughness:.4,side:T.DoubleSide});
-const stone=std({color:[0xb9bcc2,0xb8aa94,0xaeb4bd][m],roughness:.85,side:T.DoubleSide});
-for(const d of[-1,1]){wall(d*11.8,0,.95,stone);wall(d*12.3,0,.95,stone);ribbon(d<0?-12.3:11.8,d<0?-11.8:12.3,.95,kerb,i=>i%8<4?red:white);
-if(m==1){wall(d*12.3,-.7,0,rail,i=>H[i]>.2);wall(d*12.05,1.3,1.5,rail,i=>H[i]>.2)}}
+for(const d of[-1,1]){armco(d*12);if(m==1)wall(d*12.3,-.7,0,rail,i=>H[i]>.2)}
 const ground=mesh(new T.PlaneGeometry(1600,1600),std({map:gm,normalMap:gn,roughness:1,color:[0xffffff,0xffa766,0xc4d8c4][m]}),150,-.02,30);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
 const line=mesh(new T.PlaneGeometry(14,2),std({map:tex((u,v)=>{const c=(Math.floor(u*14)+Math.floor(v*2))%2?235:15;return[c,c,c,255]},1)}),P[0].x,.05,P[0].z);line.rotation.set(-Math.PI/2,0,Math.atan2(D[0].x,D[0].z));
 const lamp=std({color:0x222222,emissive:0xffb060,emissiveIntensity:3});
@@ -207,10 +211,11 @@ const wheels=[],fronts=[];F1W.forEach(([x,y,z],i)=>{const pivot=new T.Group(),w=
 const d=Math.sign(x),flat=(g,m,px)=>add(g,m,px,0,0,w).rotation.z=Math.PI/2,hoop=(r,t,m,px)=>add(new T.TorusGeometry(r,t,8,40),m,px,0,0,w).rotation.y=Math.PI/2;
 flat(new T.LatheGeometry([[.27,-.15],[.295,-.17],[.325,-.181],[.35,-.179],[.366,-.168],[.374,-.15],[.377,-.12],[.377,.12],[.374,.15],[.366,.168],[.35,.179],[.325,.181],[.295,.17],[.27,.15]].map(a=>new T.Vector2(a[0],a[1])),64),tyre(type),0);
 flat(new T.CylinderGeometry(.272,.272,.3,40,1,true),std({color:0x15161a,metalness:.8,roughness:.4,side:T.DoubleSide}),0);
-flat(new T.CylinderGeometry(.27,.27,.03,40),dark,d*.04);hoop(.262,.016,alloy,d*.15);
-for(let k=0;k<10;k++){const a=k*Math.PI/5;add(new T.BoxGeometry(.03,.21,.028),alloy,d*.13,Math.cos(a)*.155,Math.sin(a)*.155,w).rotation.x=a}
-flat(new T.CylinderGeometry(.06,.06,.08,20),alloy,d*.13);
-const bl=new T.Mesh(new T.CircleGeometry(.262,32),new T.MeshBasicMaterial({color:0x34363c,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));bl.rotation.y=Math.PI/2;bl.position.x=d*.155;w.add(bl);w.userData.blur=bl});
+const cover=add(new T.LatheGeometry([[.001,.165],[.07,.16],[.1,.128],[.19,.132],[.245,.17],[.272,.152]].map(a=>new T.Vector2(a[0],a[1])),48),std({color:0x4a4f5a,metalness:.8,roughness:.3,envMapIntensity:1.8,side:T.DoubleSide}),0,0,0,w);cover.rotation.z=-d*Math.PI/2;
+for(let k=0;k<7;k++){const a=k*Math.PI*2/7,blade=add(new T.BoxGeometry(.012,.11,.022),alloy,d*.137,Math.cos(a)*.152,Math.sin(a)*.152,w);blade.rotation.x=a;blade.rotateX(.55)}
+hoop(.234,.014,std({color:type?0xf2c200:0xe0151f,metalness:.5,roughness:.35}),d*.17);hoop(.268,.012,alloy,d*.155);hoop(.085,.009,alloy,d*.152);
+flat(new T.CylinderGeometry(.052,.058,.07,6),std({color:d<0?0xd0101c:0x1566d6,metalness:.8,roughness:.3}),d*.18);flat(new T.CylinderGeometry(.022,.022,.09,16),dark,d*.182);
+const bl=new T.Mesh(new T.RingGeometry(.09,.23,32),new T.MeshBasicMaterial({color:0x34363c,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));bl.rotation.y=Math.PI/2;bl.position.x=d*.176;w.add(bl);w.userData.blur=bl});
 const ao=new T.Mesh(new T.PlaneGeometry(3.2,5.8),new T.MeshBasicMaterial({map:new T.CanvasTexture(blob),transparent:true,depthWrite:false}));ao.rotation.x=-Math.PI/2;ao.position.y=.07;G.add(ao);
 G.scale.setScalar(.88);G.rotation.order='YXZ';if(!mine)G.traverse(o=>o.castShadow=false);S.add(G);return{G,wheels,fronts,tail,paint,dark}}
 
