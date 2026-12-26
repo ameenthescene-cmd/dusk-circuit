@@ -132,11 +132,13 @@ function build(m){if(W){S.remove(W);W.traverse(o=>o.geometry&&o.geometry.dispose
 const k=m==2?1.5:1.4,curve=new T.CatmullRomCurve3(TR[m==2?1:0].map(a=>V(a[0]*k,0,a[1]*k)),true,'centripetal');L=curve.getLength()/N;
 for(let i=0;i<N;i++){const t=curve.getTangentAt(i/N);P[i]=curve.getPointAt(i/N);D[i]=t;Q[i]=V(t.z,0,-t.x);const d=Math.abs(i-45);H[i]=m==1&&d<32?3.2*Math.cos(d/32*Math.PI/2)**2:0}
 S.fog.color.set([0x8a5a72,0xc58a62,0x8fa6c4][m]);S.fog.far=m==2?900:380;sun.color.set([0xffc28a,0xffb060,0xfff0d8][m]);
-ribbon(-7,7,.03,road);ribbon(-11,-8,.015,gravel);ribbon(8,11,.015,gravel);
+ribbon(-7,7,.03,road);ribbon(-11.8,-8,.015,gravel);ribbon(8,11.8,.015,gravel);
 const red=new T.Color(0xc4202a),white=new T.Color(0xeeeeee),kerb=std({vertexColors:true,roughness:.6,side:T.DoubleSide});
 ribbon(-8,-7,.04,kerb,i=>i%6<3?red:white);ribbon(7,8,.04,kerb,i=>i%6<3?red:white);
 const rail=std({color:m==1?0x6b3f22:0xaab3bd,metalness:m==1?0:.8,roughness:.4,side:T.DoubleSide});
-for(const o of[-12,12]){wall(o,.55,1.05,rail);if(m==1){wall(o*.93,-.7,.03,rail,i=>H[i]>.2);wall(o,1.3,1.5,rail,i=>H[i]>.2)}}
+const stone=std({color:[0xb9bcc2,0xb8aa94,0xaeb4bd][m],roughness:.85,side:T.DoubleSide});
+for(const d of[-1,1]){wall(d*11.8,0,.95,stone);wall(d*12.3,0,.95,stone);ribbon(d<0?-12.3:11.8,d<0?-11.8:12.3,.95,kerb,i=>i%8<4?red:white);
+if(m==1){wall(d*12.3,-.7,0,rail,i=>H[i]>.2);wall(d*12.05,1.3,1.5,rail,i=>H[i]>.2)}}
 const ground=mesh(new T.PlaneGeometry(1600,1600),std({map:gm,normalMap:gn,roughness:1,color:[0xffffff,0xffa766,0xc4d8c4][m]}),150,-.02,30);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
 const line=mesh(new T.PlaneGeometry(14,2),std({map:tex((u,v)=>{const c=(Math.floor(u*14)+Math.floor(v*2))%2?235:15;return[c,c,c,255]},1)}),P[0].x,.05,P[0].z);line.rotation.set(-Math.PI/2,0,Math.atan2(D[0].x,D[0].z));
 const lamp=std({color:0x222222,emissive:0xffb060,emissiveIntensity:3});
@@ -267,8 +269,11 @@ ST.x+=Math.sin(ST.m)*ST.v*dt;ST.z+=Math.cos(ST.m)*ST.v*dt;
 let best=ST.i,bd=1e9;for(let k=-20;k<=20;k++){const i=(ST.i+k+N)%N,d=(P[i].x-ST.x)**2+(P[i].z-ST.z)**2;if(d<bd){bd=d;best=i}}
 let d=best-ST.i;if(d>N/2)d-=N;if(d<-N/2)d+=N;ST.tot+=d;ST.i=best;
 const o=(ST.x-P[best].x)*Q[best].x+(ST.z-P[best].z)*Q[best].z;
-if(Math.abs(o)>10.8){const x=o-Math.sign(o)*10.8;ST.x-=Q[best].x*x;ST.z-=Q[best].z*x;ST.v*=1;
-if((Math.sin(ST.h)*Q[best].x+Math.cos(ST.h)*Q[best].z)*o*ST.v>0){ST.crash=Math.max(ST.crash||0,Math.abs(ST.v));ST.v=0;ST.yv=0;ST.m=ST.h}}
+for(const[cx,cz]of[[.9,2.1],[-.9,2.1],[.85,1.2],[-.85,1.2],[.9,-1.38],[-.9,-1.38],[.45,-2.12],[-.45,-2.12]]){const sn=Math.sin(ST.h),cs=Math.cos(ST.h),px=ST.x+sn*cz+cs*cx,pz=ST.z+cs*cz-sn*cx;
+const j=(best+Math.round(((px-P[best].x)*D[best].x+(pz-P[best].z)*D[best].z)/L)+N*2)%N,o=(px-P[j].x)*Q[j].x+(pz-P[j].z)*Q[j].z,over=Math.abs(o)-11.9;if(over<=0)continue;
+const d=Math.sign(o);ST.x-=Q[j].x*over*d;ST.z-=Q[j].z*over*d;
+const into=(Math.sin(ST.m)*Q[j].x+Math.cos(ST.m)*Q[j].z)*d*Math.sign(ST.v);if(into<=0)continue;
+if(into>.35){const sp=Math.abs(ST.v);if(sp>4)ST.crash=Math.max(ST.crash||0,sp);ST.v=sp>4?-ST.v*.15:0;ST.yv=0;ST.m=ST.h}else ST.v*=1-Math.min(.9,into*4)*dt}
 for(const b of bots){const i=((Math.floor(b.s)%N)+N)%N,turn=D[i].angleTo(D[(i+18)%N]),want=state=='count'?0:Math.min(b.max,Math.sqrt((b.grip||19)*18*L/Math.max(turn,.01)));
 b.v+=clamp(want-b.v,-30*dt,(b.grip?b.grip*.6:11)*dt);b.s+=b.v*dt/L;const j=((Math.floor(b.s)%N)+N)%N,f=b.s-Math.floor(b.s),p=P[j].clone().lerp(P[(j+1)%N],f).addScaledVector(Q[j],b.lane);
 p.y=hAt(b.s);b.G.position.copy(p);b.G.rotation.y=Math.atan2(D[j].x,D[j].z);spin(b,b.v,dt,clamp(turn*(D[i].z*D[(i+18)%N].x-D[i].x*D[(i+18)%N].z>0?-2:2),-1,1));
