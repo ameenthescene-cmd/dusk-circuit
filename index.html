@@ -264,8 +264,8 @@ ST.x+=Math.sin(ST.m)*ST.v*dt;ST.z+=Math.cos(ST.m)*ST.v*dt;
 let best=ST.i,bd=1e9;for(let k=-20;k<=20;k++){const i=(ST.i+k+N)%N,d=(P[i].x-ST.x)**2+(P[i].z-ST.z)**2;if(d<bd){bd=d;best=i}}
 let d=best-ST.i;if(d>N/2)d-=N;if(d<-N/2)d+=N;ST.tot+=d;ST.i=best;
 const o=(ST.x-P[best].x)*Q[best].x+(ST.z-P[best].z)*Q[best].z;
-if(Math.abs(o)>10.8){const x=o-Math.sign(o)*10.8;ST.x-=Q[best].x*x;ST.z-=Q[best].z*x;ST.v*=1-.6*dt;
-if((Math.sin(ST.h)*Q[best].x+Math.cos(ST.h)*Q[best].z)*o*ST.v>0){let a=Math.atan2(D[best].x,D[best].z);if(Math.cos(ST.h-a)<0)a+=Math.PI;const e=a-ST.h;ST.h+=Math.atan2(Math.sin(e),Math.cos(e))*Math.min(1,dt*9);ST.m=ST.h}}
+if(Math.abs(o)>10.8){const x=o-Math.sign(o)*10.8;ST.x-=Q[best].x*x;ST.z-=Q[best].z*x;ST.v*=1;
+if((Math.sin(ST.h)*Q[best].x+Math.cos(ST.h)*Q[best].z)*o*ST.v>0){ST.crash=Math.max(ST.crash||0,Math.abs(ST.v));ST.v=0;ST.yv=0;ST.m=ST.h}}
 for(const b of bots){const i=((Math.floor(b.s)%N)+N)%N,turn=D[i].angleTo(D[(i+18)%N]),want=state=='count'?0:Math.min(b.max,Math.sqrt((b.grip||19)*18*L/Math.max(turn,.01)));
 b.v+=clamp(want-b.v,-30*dt,(b.grip?b.grip*.6:11)*dt);b.s+=b.v*dt/L;const j=((Math.floor(b.s)%N)+N)%N,f=b.s-Math.floor(b.s),p=P[j].clone().lerp(P[(j+1)%N],f).addScaledVector(Q[j],b.lane);
 p.y=hAt(b.s);b.G.position.copy(p);b.G.rotation.y=Math.atan2(D[j].x,D[j].z);spin(b,b.v,dt,clamp(turn*(D[i].z*D[(i+18)%N].x-D[i].x*D[(i+18)%N].z>0?-2:2),-1,1));
@@ -351,8 +351,8 @@ txt(gear,256,136,150,'#d9b52e');txt(k,92,118,68,'#c9ced6');txt(CFG.su?'MPH':'KM/
 me.G.updateMatrixWorld();cam.position.copy(me.G.localToWorld(V(0,.9+KICK*.06,-.12)));cam.lookAt(me.G.localToWorld(V(0,.3,5)))}
 var KICK=0,bump=0,hitting=false,wv=0,vA=0,vV=0;
 function feel(dt,now){if(paused)return;
-const run=state=='race',v=Math.abs(ST.v),o=Math.abs((ST.x-P[ST.i].x)*Q[ST.i].x+(ST.z-P[ST.i].z)*Q[ST.i].z),hit=run&&o>10.7&&v>4;
-if(hit&&!hitting){bump=.45*Math.min(v/35,1);wv+=(Math.random()<.5?-1:1)*bump*10;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}hitting=hit;bump*=Math.exp(-5*dt);
+const run=state=='race',v=Math.abs(ST.v),o=Math.abs((ST.x-P[ST.i].x)*Q[ST.i].x+(ST.z-P[ST.i].z)*Q[ST.i].z),hit=run&&(ST.crash||0)>4;
+if(hit&&!hitting){bump=.45*Math.min(ST.crash/35,1);wv+=(Math.random()<.5?-1:1)*bump*10;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}hitting=hit;ST.crash=0;bump*=Math.exp(-5*dt);
 KICK=Math.sin(now*.038)*bump;
 if(CFG.sc==1){if(wid===null&&(turn||wv)){const k=45+Math.min(v,45)*2.2;wv+=(-k*turn-1.15*Math.sqrt(k)*wv)*dt;let a=turn+wv*dt;if(Math.abs(a)<.004&&Math.abs(wv)<.03)a=wv=0;setWheel(clamp(a,-2.36,2.36))}
 wheel.firstElementChild.style.transform=`rotate(${turn+KICK}rad)`}
