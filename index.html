@@ -256,10 +256,10 @@ function step(dt){
 if(state=='count'){count-=dt;$('msg').textContent=count>.5?Math.ceil(count-.5):'Go';if(count<=0){state='race';$('msg').textContent=''}}
 const run=state=='race',s=clamp(steer+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),-1,1),g=run&&(gas||keys.ArrowUp),br=run&&(brake||keys.ArrowDown);
 const off=(ST.x-P[ST.i].x)*Q[ST.i].x+(ST.z-P[ST.i].z)*Q[ST.i].z,max=pick?58:65;
-ST.b+=((br?1:0)-ST.b)*Math.min(1,dt*7);ST.st+=(s-ST.st)*Math.min(1,dt*(s?13:15));
+ST.b+=((br?1:0)-ST.b)*Math.min(1,dt*7);ST.st+=(s-ST.st)*Math.min(1,dt*(s?5.5:8));
 const rough=Math.abs(off)>8,drive=g&&!br?Math.min(pick?13:12,(pick?400:480)/Math.max(ST.v,1)):0;
 if(br&&!g&&ST.v<=.5)ST.v=Math.max(-12,ST.v-8*dt);else if(ST.v<0)ST.v=Math.min(0,ST.v+(g?22:12)*dt);else ST.v=Math.max(0,ST.v+(drive-(pick?.002:.0018)*ST.v*ST.v-ST.b*(14+ST.v*.22)-(g?.2:1.2)-(rough?ST.v*.8:0))*dt);
-ST.yv=Math.sign(ST.st)*Math.abs(ST.st)**1.8*(pick?2.75:2.55)*clamp(ST.v/10,-1,1)/(1+Math.abs(ST.v)/100)*(drive&&ST.v>8?1.12:1);ST.h-=ST.yv*dt;ST.m+=(ST.h-ST.m)*Math.min(1,dt*(drive&&Math.abs(ST.st)>.35&&ST.v>8?7.5:14));
+ST.yv=Math.sign(ST.st)*Math.abs(ST.st)**1.8*(pick?2.06:1.91)*clamp(ST.v/10,-1,1)/(1+Math.abs(ST.v)/100)*(drive&&ST.v>8?1.12:1);ST.h-=ST.yv*dt;ST.m+=(ST.h-ST.m)*Math.min(1,dt*(drive&&Math.abs(ST.st)>.35&&ST.v>8?7.5:14));
 ST.x+=Math.sin(ST.m)*ST.v*dt;ST.z+=Math.cos(ST.m)*ST.v*dt;
 let best=ST.i,bd=1e9;for(let k=-20;k<=20;k++){const i=(ST.i+k+N)%N,d=(P[i].x-ST.x)**2+(P[i].z-ST.z)**2;if(d<bd){bd=d;best=i}}
 let d=best-ST.i;if(d>N/2)d-=N;if(d<-N/2)d+=N;ST.tot+=d;ST.i=best;
@@ -286,9 +286,9 @@ const show=n=>['home','setup','cz','opt'].forEach(id=>$(id).hidden=id!==n);
 $('play').onclick=()=>show('setup');$('custom').onclick=()=>show('cz');document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('home'));
 var wheel=$('wheel');let wid=null,wa=0,turn=0;
 const at=e=>{const r=wheel.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)};
-const setWheel=a=>{turn=a;steer=a/3.14;wheel.firstElementChild.style.transform=`rotate(${a}rad)`};
+const setWheel=a=>{turn=a;steer=a/2.36;wheel.firstElementChild.style.transform=`rotate(${a}rad)`};
 wheel.onpointerdown=e=>{wv=0;wid=e.pointerId;wheel.setPointerCapture(wid);wa=at(e)};
-wheel.onpointermove=e=>{if(e.pointerId!==wid)return;const a=at(e),d=Math.atan2(Math.sin(a-wa),Math.cos(a-wa));wa=a;setWheel(clamp(turn+d,-3.14,3.14))};
+wheel.onpointermove=e=>{if(e.pointerId!==wid)return;const a=at(e),d=Math.atan2(Math.sin(a-wa),Math.cos(a-wa));wa=a;setWheel(clamp(turn+d*.8,-2.36,2.36))};
 wheel.onlostpointercapture=()=>{wid=null};
 var qual=1,CFG={sq:1,sf:1,su:0,sh:0,sc:0};const noop=()=>{};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('dusk-cfg')||'{}'))}catch(e){}
@@ -353,8 +353,8 @@ var KICK=0,bump=0,hitting=false,wv=0,vA=0,vV=0;
 function feel(dt,now){if(paused)return;
 const run=state=='race',v=Math.abs(ST.v),o=Math.abs((ST.x-P[ST.i].x)*Q[ST.i].x+(ST.z-P[ST.i].z)*Q[ST.i].z),hit=run&&o>10.7&&v>4;
 if(hit&&!hitting){bump=.45*Math.min(v/35,1);wv+=(Math.random()<.5?-1:1)*bump*10;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}hitting=hit;bump*=Math.exp(-5*dt);
-KICK=Math.sin(now*.047)*(run&&o>6.3?Math.min(v/40,1)*(o>8.3?.08:.05):0)+Math.sin(now*.038)*bump;
-if(CFG.sc==1){if(wid===null&&(turn||wv)){const k=45+Math.min(v,45)*2.2;wv+=(-k*turn-1.15*Math.sqrt(k)*wv)*dt;let a=turn+wv*dt;if(Math.abs(a)<.004&&Math.abs(wv)<.03)a=wv=0;setWheel(clamp(a,-3.14,3.14))}
+KICK=Math.sin(now*.038)*bump;
+if(CFG.sc==1){if(wid===null&&(turn||wv)){const k=45+Math.min(v,45)*2.2;wv+=(-k*turn-1.15*Math.sqrt(k)*wv)*dt;let a=turn+wv*dt;if(Math.abs(a)<.004&&Math.abs(wv)<.03)a=wv=0;setWheel(clamp(a,-2.36,2.36))}
 wheel.firstElementChild.style.transform=`rotate(${turn+KICK}rad)`}
 vV+=((ST.st*2.6-vA)*230-vV*17)*dt;vA+=vV*dt}
 let last=performance.now();
